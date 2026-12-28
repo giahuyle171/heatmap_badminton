@@ -9,7 +9,6 @@ Bàn chân được tìm bằng **FootNet**, một mạng CNN nhỏ do nhóm t�
 *Kento Momota – Lee Chong Wei, chung kết Malaysia Open 2018, thống kê trên 9,8 phút góc toàn sân.*
 
 - **Video demo (1 phút 30 giây):** [demo/demo.mp4](demo/demo.mp4)
-- **Báo cáo:** [ĐIỀN: link báo cáo]
 - **Model đã huấn luyện:** [du_lieu/footnet.pt](du_lieu/footnet.pt) (1,9 MB)
 
 ## Phương pháp
@@ -32,8 +31,6 @@ Bàn chân được tìm bằng **FootNet**, một mạng CNN nhỏ do nhóm t�
 Cần Python 3.9 trở lên và máy có màn hình, vì bước chọn góc sân mở một cửa sổ để bấm chuột. Không bắt buộc có GPU.
 
 ```bash
-git clone [ĐIỀN: link repo]
-cd [ĐIỀN: tên repo]
 pip install -r requirements.txt
 ```
 
@@ -72,7 +69,7 @@ Mọi mốc thời gian tính theo video đưa vào. Kết quả nằm trong `ke
 python chay_tat_ca.py LEE_Mo.mp4 --tai 0:05 --ten-xa "Momota" --ten-gan "LEE C.W" --doi-san 7:35 --demo 2:00 3:30
 ```
 
-`LEE_Mo.mp4` là video trận Momota – Lee Chong Wei dài 9 phút 58 giây, nhóm đã cắt phần lớn cảnh thừa: [ĐIỀN: link video].
+`LEE_Mo.mp4` là video trận Momota – Lee Chong Wei dài 9 phút 58 giây, nhóm đã cắt phần lớn cảnh thừa: [link video].
 
 ## Dữ liệu
 
@@ -83,8 +80,6 @@ python chay_tat_ca.py LEE_Mo.mp4 --tai 0:05 --ten-xa "Momota" --ten-gan "LEE C.W
 | Kento Momota – Chou Tien Chen, Korea Open 2019 ([video](https://www.youtube.com/watch?v=eugfCRwSBJo)) | Kiểm tra độc lập, không có ảnh nào trong dữ liệu huấn luyện |
 
 Nhóm gán nhãn trên Roboflow, mỗi ảnh hai điểm ở giữa đế giày. Có 1.197 ảnh được dùng: 814 train, 179 val, 204 test, chia theo khối thời gian 20 giây để ảnh gần giống nhau không rơi vào hai tập khác nhau.
-
-Ảnh và nhãn không nằm trong repo: [ĐIỀN: link dữ liệu, hoặc xóa dòng này].
 
 ## Kết quả
 
@@ -171,17 +166,6 @@ Hai lệnh cuối chạy được trên Google Colab bằng `huan_luyen_colab.ip
 - Trên sân mà model chưa từng học, sai số trung bình khoảng 0,55 m so với nhãn ShuttleSet.
 - Lúc bật nhảy, bàn chân rời mặt sân nên homography không còn đúng. Chương trình chỉ sửa được một phần.
 - Phải bấm góc sân và nhập thời điểm đổi sân bằng tay. Chưa hỗ trợ đánh đôi và camera lia hoặc zoom liên tục.
-
-## Thành viên
-
-[ĐIỀN: môn học, giảng viên, số nhóm]
-
-| Họ tên | MSSV | Công việc |
-|---|---|---|
-| [ĐIỀN] | [ĐIỀN] | [ĐIỀN] |
-| [ĐIỀN] | [ĐIỀN] | [ĐIỀN] |
-| [ĐIỀN] | [ĐIỀN] | [ĐIỀN] |
-| [ĐIỀN] | [ĐIỀN] | [ĐIỀN] |
 
 ## Nguồn sử dụng
 
