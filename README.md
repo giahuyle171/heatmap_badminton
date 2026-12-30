@@ -9,6 +9,7 @@ Bàn chân được tìm bằng **FootNet**, một mạng CNN nhỏ do nhóm t�
 *Kento Momota – Lee Chong Wei, chung kết Malaysia Open 2018, thống kê trên 9,8 phút góc toàn sân.*
 
 - **Video demo (1 phút 30 giây):** [demo/demo.mp4](demo/demo.mp4)
+- **Báo cáo:** [ĐIỀN: link báo cáo]
 - **Model đã huấn luyện:** [du_lieu/footnet.pt](du_lieu/footnet.pt) (1,9 MB)
 
 ## Phương pháp
@@ -17,20 +18,22 @@ Bàn chân được tìm bằng **FootNet**, một mạng CNN nhỏ do nhóm t�
 
 1. **Chọn góc sân:** bấm 4 góc ngoài cùng của sân để tính homography từ ảnh sang sân 6,10 × 13,40 m.
 2. **Lọc cảnh:** lấy 10 khung hình mỗi giây, chỉ giữ góc toàn sân, bỏ cận cảnh và chiếu lại.
-3. **Tìm người:** trừ nền trung vị, rồi cắt một ảnh 128 × 128 quanh chân mỗi người.
-4. **FootNet:** tìm vị trí hai bàn chân trong ảnh cắt (478.770 tham số).
-5. **Đổi ra mét:** đổi từng bàn chân sang tọa độ sân, lấy trung điểm, bỏ điểm lạc và làm mượt.
+3. **Tìm người:** trừ nền trung vị, rồi cắt một ảnh 128 × 128 quanh chân mỗi người. Khi hai người chồng lên nhau trong khung hình, hàng bàn chân của người ở xa được tính từ đỉnh đầu và chiều cao đo ngay trước đó, để ảnh cắt vẫn có bàn chân.
+4. **FootNet:** tìm vị trí hai bàn chân trong ảnh cắt (478.770 tham số). Mạng chạy trên ảnh cắt và ảnh lật gương của nó rồi lấy trung bình. Bàn chân có độ tin cậy dưới 0,88 được coi là bị che.
+5. **Đổi ra mét:** đổi từng bàn chân sang tọa độ sân, nội suy lúc bàn chân bị che không quá 1,5 giây, lấy trung điểm, bỏ điểm lạc và làm mượt.
 6. **Heatmap:** cộng dồn thời gian ở từng vị trí. Khi hai người đổi sân, tọa độ được xoay 180° để luôn cộng đúng người.
 
 ![Một khung hình của video demo](hinh/demo.png)
 
-*Chấm cam và xanh là bàn chân do FootNet tìm được. Góc phải là vị trí trên sân nhìn từ trên xuống.*
+*Chấm cam và xanh là bàn chân do FootNet tìm được; bàn chân bị che thì không có chấm. Góc phải là sân nhìn từ trên xuống, có vị trí hiện tại của hai người và heatmap cộng dồn từ đầu đoạn demo.*
 
 ## Cài đặt
 
 Cần Python 3.9 trở lên và máy có màn hình, vì bước chọn góc sân mở một cửa sổ để bấm chuột. Không bắt buộc có GPU.
 
 ```bash
+git clone [ĐIỀN: link repo]
+cd [ĐIỀN: tên repo]
 pip install -r requirements.txt
 ```
 
@@ -50,7 +53,7 @@ Khi cửa sổ hiện ra, bấm lần lượt 4 góc ngoài cùng của sân (xa
 | `--ten-xa`, `--ten-gan` | Tên người ban đầu ở nửa sân xa và gần camera |
 | `--doi-san 7:35` | Các thời điểm hai người đổi sân, cách nhau bằng dấu cách |
 | `--tu`, `--den` | Chỉ dùng một đoạn của video |
-| `--demo 2:00 3:30` | Xuất thêm video demo cho đoạn này |
+| `--demo 2:00 3:30` | Xuất thêm video demo cho đoạn này, có heatmap thời gian thực ở góc phải |
 | `--phut 10` | Số phút thống kê, mặc định là 10 |
 | `--chon-lai-goc` | Bấm lại góc sân thay vì dùng góc đã lưu (cần kèm `--tai`) |
 
@@ -69,7 +72,7 @@ Mọi mốc thời gian tính theo video đưa vào. Kết quả nằm trong `ke
 python chay_tat_ca.py LEE_Mo.mp4 --tai 0:05 --ten-xa "Momota" --ten-gan "LEE C.W" --doi-san 7:35 --demo 2:00 3:30
 ```
 
-`LEE_Mo.mp4` là video trận Momota – Lee Chong Wei dài 9 phút 58 giây, nhóm đã cắt phần lớn cảnh thừa: [link video].
+`LEE_Mo.mp4` là video trận Momota – Lee Chong Wei dài 9 phút 58 giây, nhóm đã cắt phần lớn cảnh thừa: [ĐIỀN: link video].
 
 ## Dữ liệu
 
@@ -80,6 +83,8 @@ python chay_tat_ca.py LEE_Mo.mp4 --tai 0:05 --ten-xa "Momota" --ten-gan "LEE C.W
 | Kento Momota – Chou Tien Chen, Korea Open 2019 ([video](https://www.youtube.com/watch?v=eugfCRwSBJo)) | Kiểm tra độc lập, không có ảnh nào trong dữ liệu huấn luyện |
 
 Nhóm gán nhãn trên Roboflow, mỗi ảnh hai điểm ở giữa đế giày. Có 1.197 ảnh được dùng: 814 train, 179 val, 204 test, chia theo khối thời gian 20 giây để ảnh gần giống nhau không rơi vào hai tập khác nhau.
+
+Ảnh và nhãn không nằm trong repo: [ĐIỀN: link dữ liệu, hoặc xóa dòng này].
 
 ## Kết quả
 
@@ -106,16 +111,16 @@ Nhóm gán nhãn trên Roboflow, mỗi ảnh hai điểm ở giữa đế giày.
 
 | Vận động viên | Độ phủ | Gần lưới (< 1,98 m) | Giữa sân | Cuối sân (≥ 4,34 m) |
 |---|---|---|---|---|
-| Kento Momota | 96,4% | 1,8% | 61,8% | 36,4% |
-| Lee Chong Wei | 98,6% | 2,4% | 73,1% | 24,5% |
+| Kento Momota | 98,3% | 1,7% | 62,2% | 36,1% |
+| Lee Chong Wei | 99,3% | 2,2% | 73,2% | 24,6% |
 
-Độ phủ là tỉ lệ khung hình góc toàn sân mà hệ thống tìm được vị trí của người đó.
+Độ phủ là tỉ lệ khung hình góc toàn sân mà hệ thống có vị trí của người đó, tính cả lúc nội suy vì bàn chân bị che.
 
-Để chạy lại phép so sánh với ShuttleSet, lưu video của trận thành `momota.mp4` rồi chạy:
+Các số so sánh với ShuttleSet ở trên đo bằng bản code trước khi thêm phần xử lý bàn chân bị che, nên chạy lại bằng code hiện tại có thể ra số hơi khác. Để chạy lại, lưu video của trận thành `momota_chen.mp4` rồi chạy:
 
 ```bash
-python chay_tat_ca.py momota.mp4 --tai 7:40 --tu 7:30 --den 45:00 --doi-san 34:00 --ten-xa "Momota" --ten-gan "Chou Tien Chen"
-python so_sanh_shuttleset.py ket_qua_momota_7p30_45p00
+python chay_tat_ca.py momota_chen.mp4 --tai 7:38 --tu 7:30 --den 45:00 --demo 20:05 20:34 --doi-san 34:00 --ten-xa "Momota" --ten-gan "Chou Tien Chen"
+python so_sanh_shuttleset.py ket_qua_momota_chen_7p30_45p00
 ```
 
 ## Huấn luyện lại từ đầu
@@ -164,8 +169,20 @@ Hai lệnh cuối chạy được trên Google Colab bằng `huan_luyen_colab.ip
 
 - Heatmap kết quả thống kê trên 9,8 phút, thiếu khoảng 15 giây so với 10 phút.
 - Trên sân mà model chưa từng học, sai số trung bình khoảng 0,55 m so với nhãn ShuttleSet.
+- Bàn chân bị đối thủ hoặc chân kia che thì vị trí chỉ là ước lượng. Che giả lập ở nửa sân xa của trận Momota – Lee Chong Wei cho thấy vị trí nội suy lệch trung bình khoảng 0,13 m. Che quá 1,5 giây thì khung hình đó không được tính.
 - Lúc bật nhảy, bàn chân rời mặt sân nên homography không còn đúng. Chương trình chỉ sửa được một phần.
 - Phải bấm góc sân và nhập thời điểm đổi sân bằng tay. Chưa hỗ trợ đánh đôi và camera lia hoặc zoom liên tục.
+
+## Thành viên
+
+[ĐIỀN: môn học, giảng viên, số nhóm]
+
+| Họ tên | MSSV | Công việc |
+|---|---|---|
+| [ĐIỀN] | [ĐIỀN] | [ĐIỀN] |
+| [ĐIỀN] | [ĐIỀN] | [ĐIỀN] |
+| [ĐIỀN] | [ĐIỀN] | [ĐIỀN] |
+| [ĐIỀN] | [ĐIỀN] | [ĐIỀN] |
 
 ## Nguồn sử dụng
 

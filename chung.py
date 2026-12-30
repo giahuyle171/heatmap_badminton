@@ -30,6 +30,27 @@ def cac_vach_san():
     return v
 
 
+# Màu heatmap của sân thu nhỏ trong demo, cùng bảng màu với b7_heatmap.py: (mức 0..1, màu, độ đậm)
+XANH_SAN, XANH_NGOAI = "#2f7449", "#17442a"
+MOC_NHIET = [(0.00, "#2f7fd0", 0.00), (0.02, "#2f7fd0", 0.05), (0.07, "#2f86cc", 0.85), (0.16, "#17b3bd", 0.97),
+             (0.28, "#2ecf72", 1.00), (0.42, "#93dc2b", 1.00), (0.58, "#f2d826", 1.00), (0.74, "#f58a14", 1.00),
+             (0.89, "#e6420c", 1.00), (1.00, "#c41a00", 1.00)]
+
+
+def to_mau_nhiet(m, goc_tren, goc_duoi):
+    """Đổi ma trận mức nhiệt 0..1 thành ảnh BGR trên nền sân; hai góc sân tính bằng pixel của ảnh ra."""
+    bgr = lambda ma: np.array([int(ma[i:i + 2], 16) for i in (5, 3, 1)], np.float32)
+    muc = [k[0] for k in MOC_NHIET]
+    x = np.linspace(0, 1, 256)
+    mau = np.stack([np.interp(x, muc, kenh) for kenh in np.array([bgr(k[1]) for k in MOC_NHIET]).T], 1)
+    dam = np.interp(x, muc, [k[2] for k in MOC_NHIET])[:, None]
+    nen = np.empty((*m.shape, 3), np.float32)
+    nen[:] = bgr(XANH_NGOAI)
+    cv2.rectangle(nen, goc_tren, goc_duoi, bgr(XANH_SAN).tolist(), -1)
+    i = np.uint8(np.clip(m, 0, 1) * 255)
+    return np.uint8(nen * (1 - dam[i]) + mau[i] * dam[i])
+
+
 def doi_diem(H, pts):
     pts = np.asarray(pts, np.float32).reshape(-1, 1, 2)
     return cv2.perspectiveTransform(pts, H).reshape(-1, 2)
@@ -170,6 +191,26 @@ def loc_diem_lac(T, XY, v_max=8.0, phat=4):
         giu[j] = True
         j = truoc[j]
     return giu
+
+
+def lap_chan_khuat(T, F, ro, toi_da=1.5):
+    """Ước lượng vị trí bàn chân trong lúc bị che. F: (n, 2, 2) mét; ro: (n, 2), True ở chỗ CNN chắc chắn.
+
+    Mỗi bàn chân được nội suy theo thời gian giữa hai lần thấy rõ gần nhất của chính nó, nếu hai lần đó cách nhau
+    không quá `toi_da` giây. Trả về F đã lấp và mặt nạ các mẫu có đủ hai bàn chân.
+    """
+    F, du = np.array(F, float), np.ones(len(T), bool)
+    for c in (0, 1):
+        k = np.flatnonzero(ro[:, c])
+        if len(k) == 0:
+            return F, np.zeros(len(T), bool)
+        j = np.searchsorted(k, np.arange(len(T)))       # k[j - 1] và k[j]: lần thấy rõ ngay trước và ngay sau
+        giua = (j > 0) & (j < len(k))
+        hep = giua & (T[k[np.minimum(j, len(k) - 1)]] - T[k[np.maximum(j - 1, 0)]] <= toi_da + 1e-6)
+        du &= ro[:, c] | hep
+        for i in (0, 1):
+            F[:, c, i] = np.interp(T, T[k], F[k, c, i])
+    return F, du
 
 
 def sua_nhac_chan(T, F, cua_so=0.5, nguong=0.3):

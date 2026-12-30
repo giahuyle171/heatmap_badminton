@@ -1,7 +1,7 @@
 """So heatmap của nhóm với nhãn người gán trong ShuttleSet (Momota – Chou, Korea Open 2019).
 
 python so_sanh_shuttleset.py --tu 7:30 --den 32:45      chỉ vẽ heatmap từ nhãn của đoạn này
-python so_sanh_shuttleset.py ket_qua_momota_7p30_45p00  so với kết quả của chay_tat_ca.py
+python so_sanh_shuttleset.py ket_qua_momota_chen_7p30_45p00  so với kết quả của chay_tat_ca.py
 
 ShuttleSet ghi vị trí hai người tại mỗi cú đánh (khoảng 0,9 giây một lần). Lệnh thứ hai so theo hai cách:
 - so_sanh_heatmap.png: chỉ lấy vị trí tại đúng các thời điểm đánh cầu, dùng để tính sai số.
@@ -116,11 +116,13 @@ def xoay(p, nua, goc):
     return p
 
 
-# Cùng kiểu màu với bước 7: nền sân xanh, lớp nhiệt trong suốt rồi vàng, cam, đỏ
-XANH_SAN, XANH_NGOAI = "#2fa350", "#0c3319"
+# Cùng kiểu màu với bước 7: nền sân xanh, lớp nhiệt trong suốt rồi xanh lam, lục, vàng, cam, đỏ
+XANH_SAN, XANH_NGOAI = "#2f7449", "#17442a"
 NHIET = LinearSegmentedColormap.from_list("nhiet", [
-    (0.00, to_rgba("#e8e337", 0.00)), (0.10, to_rgba("#e8e337", 0.45)), (0.25, to_rgba("#ffdd1f", 0.85)),
-    (0.50, to_rgba("#ff9212", 0.97)), (0.75, to_rgba("#f2300f", 1.00)), (1.00, to_rgba("#c00000", 1.00))])
+    (0.00, to_rgba("#2f7fd0", 0.00)), (0.02, to_rgba("#2f7fd0", 0.05)), (0.07, to_rgba("#2f86cc", 0.85)),
+    (0.16, to_rgba("#17b3bd", 0.97)), (0.28, to_rgba("#2ecf72", 1.00)), (0.42, to_rgba("#93dc2b", 1.00)),
+    (0.58, to_rgba("#f2d826", 1.00)), (0.74, to_rgba("#f58a14", 1.00)), (0.89, to_rgba("#e6420c", 1.00)),
+    (1.00, to_rgba("#c41a00", 1.00))])
 
 
 def ve(cac_o, tep, tieu_de, don_vi="Mật độ (% số vị trí / m²)", dinh=None, rong=None, dpi=150):

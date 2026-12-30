@@ -60,11 +60,13 @@ for ai, ten in (("xa", a.ten_xa), ("gan", a.ten_gan)):
 (DU_LIEU / "thong_ke.json").write_text(json.dumps(tk, indent=1, ensure_ascii=False), encoding="utf-8")
 print(json.dumps(tk, indent=1, ensure_ascii=False))
 
-# Màu: nền sân xanh; lớp nhiệt trong suốt ở chỗ không có người, rồi vàng, cam, đỏ khi thời gian tăng dần
-XANH_SAN, XANH_NGOAI = "#2fa350", "#0c3319"
+# Màu: nền sân xanh; lớp nhiệt trong suốt ở chỗ không có người, rồi xanh lam, lục, vàng, cam, đỏ khi thời gian tăng dần
+XANH_SAN, XANH_NGOAI = "#2f7449", "#17442a"
 nhiet = LinearSegmentedColormap.from_list("nhiet", [
-    (0.00, to_rgba("#e8e337", 0.00)), (0.10, to_rgba("#e8e337", 0.45)), (0.25, to_rgba("#ffdd1f", 0.85)),
-    (0.50, to_rgba("#ff9212", 0.97)), (0.75, to_rgba("#f2300f", 1.00)), (1.00, to_rgba("#c00000", 1.00))])
+    (0.00, to_rgba("#2f7fd0", 0.00)), (0.02, to_rgba("#2f7fd0", 0.05)), (0.07, to_rgba("#2f86cc", 0.85)),
+    (0.16, to_rgba("#17b3bd", 0.97)), (0.28, to_rgba("#2ecf72", 1.00)), (0.42, to_rgba("#93dc2b", 1.00)),
+    (0.58, to_rgba("#f2d826", 1.00)), (0.74, to_rgba("#f58a14", 1.00)), (0.89, to_rgba("#e6420c", 1.00)),
+    (1.00, to_rgba("#c41a00", 1.00))])
 mau = nhiet(np.linspace(0, 1, 256))
 thang_mau = ListedColormap(mau[:, :3] * mau[:, 3:] + np.array(to_rgb(XANH_SAN)) * (1 - mau[:, 3:]))
 

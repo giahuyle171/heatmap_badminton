@@ -3,7 +3,8 @@
 python b6_chay.py tran.mp4 --demo 2:00 2:40
 
 Vị trí để vẽ heatmap được tính 10 lần mỗi giây. Riêng đoạn demo, CNN chạy trên TỪNG khung hình để các điểm
-bám theo bàn chân; khung nào CNN không chắc thì không vẽ điểm, thay vì giữ lại điểm cũ.
+bám theo bàn chân; bàn chân bị che thì không vẽ điểm, thay vì vẽ nhầm lên đầu gối. Sân thu nhỏ ở góc phải
+có vị trí hiện tại của hai người và heatmap cộng dồn từ đầu đoạn demo, cập nhật ở mỗi khung hình.
 """
 import argparse
 
@@ -12,15 +13,19 @@ import numpy as np
 import torch
 
 from chung import (CROP_M, CROP_PX, DAI, DU_LIEU, LUOI, RONG, cac_vach_san, cat_anh, doc_csv, doc_goc_quay, doc_khung,
-                   doi_diem, ghi_csv, giay, loc_diem_lac, sua_nhac_chan, thong_tin)
+                   doi_diem, ghi_csv, giay, lap_chan_khuat, loc_diem_lac, sua_nhac_chan, thong_tin, to_mau_nhiet)
 from mo_hinh import RA, FootNet, chuan_hoa, giai_ma
 
 ap = argparse.ArgumentParser()
 ap.add_argument("video")
-ap.add_argument("--tin-cay", type=float, default=0.3, help="bỏ dự đoán có độ tin cậy thấp hơn mức này")
+# Khi bàn chân bị che, CNN vẫn chọn một điểm (đầu gối, bàn tay, người đứng trước) nhưng độ tin cậy thường dưới 0,88
+ap.add_argument("--tin-cay", type=float, default=0.88, help="bỏ dự đoán có độ tin cậy thấp hơn mức này")
+# Che giả lập 1 đến 1,5 giây: vị trí nội suy lệch trung bình 0,24 m, nhỏ hơn độ làm mượt 0,3 m của heatmap
+ap.add_argument("--che-toi-da", type=float, default=1.5, help="nội suy vị trí khi bàn chân bị che không quá số giây này")
 ap.add_argument("--v-max", type=float, default=8.0, help="tốc độ tối đa hợp lý, m/s")
 ap.add_argument("--khong-sua-nhay", action="store_true", help="giữ nguyên vị trí lúc bàn chân rời sàn")
 ap.add_argument("--demo", nargs=2, metavar=("TU", "DEN"), help="đoạn cần xuất video demo")
+ap.add_argument("--co-ban-do", type=float, default=0.5, help="chiều cao sân thu nhỏ trong demo so với khung hình")
 a = ap.parse_args()
 
 tb = "cuda" if torch.cuda.is_available() else "cpu"
@@ -77,14 +82,17 @@ def vung_duoc_chon(f, nua):
 def chay_lo():
     if not lo_anh:
         return
-    with torch.no_grad():
-        ban_do = net(chuan_hoa(np.stack(lo_anh)).to(tb))
+    x = chuan_hoa(np.stack(lo_anh)).to(tb)
+    with torch.no_grad():       # chạy thêm ảnh lật gương (đổi chỗ hai bản đồ trái, phải) rồi lấy trung bình
+        ban_do = (net(x) + net(x.flip(-1)).flip(-1, 1)) / 2
     for nua in ("xa", "gan"):
         k = [i for i, (_, n) in enumerate(lo_khoa) if n == nua]
         if not k:
             continue
         duoc = torch.as_tensor(np.stack([vung_duoc_chon(*lo_khoa[i]) for i in k])).to(tb)
         p, tc = giai_ma(ban_do[k].masked_fill(~duoc[:, None], -1e4))
+        if nua == "xa":     # chân bị che thì CNN hay nhìn sang chân người gần (vùng đã loại): phần còn lại không đáng tin
+            tc = tc * (ban_do[k].flatten(2).softmax(-1) * duoc.flatten(1)[:, None]).sum(-1)
         for i, pi, c in zip(k, p.cpu().numpy(), tc.cpu().numpy()):
             g, o = o_cat[lo_khoa[i]]
             px = pi * o[2] / CROP_PX + o[:2]
@@ -101,22 +109,24 @@ for f, img in doc_khung(a.video, theo_f):
         chay_lo()
 chay_lo()
 
-# 3. Quỹ đạo của từng người ở 10 Hz: bỏ điểm lạc, sửa lúc nhấc chân, lọc trung vị trong cửa sổ 0,5 s
+# 3. Quỹ đạo của từng người ở 10 Hz: lấp lúc chân bị che, bỏ điểm lạc, sửa lúc nhấc chân, lọc trung vị trong 0,5 s
 kq, quy_dao = [], {}
 so_khung = len(doc_csv("khung.csv"))
 for nua in ("xa", "gan"):
-    ds = []
-    for f, n in mau_10hz:
-        if n == nua and (f, n) in chan:
-            # đổi TỪNG bàn chân sang mét rồi mới lấy trung điểm, vì phối cảnh không giữ trung điểm
-            x, y = chan[f, n][1].mean(0)
-            if chan[f, n][2].min() >= a.tin_cay and -1.5 <= x <= RONG + 1.5 and -1.5 <= y <= DAI + 1.5:
-                ds.append(f)
-    if not ds:
+    ds = np.array([f for f, n in mau_10hz if n == nua and (f, n) in chan], int)
+    if not len(ds):
         continue
     T, F = np.array([giay_cua[f] for f in ds]), np.array([chan[f, nua][1] for f in ds], float)
+    ro = np.array([chan[f, nua][2] for f in ds]) >= a.tin_cay
+    F, du = lap_chan_khuat(T, F, ro, a.che_toi_da)
+    # đổi TỪNG bàn chân sang mét rồi mới lấy trung điểm, vì phối cảnh không giữ trung điểm
+    x, y = F.mean(1).T
+    du &= (-1.5 <= x) & (x <= RONG + 1.5) & (-1.5 <= y) & (y <= DAI + 1.5)
+    if not du.any():
+        continue
+    che, ds, T, F = int((du & ~ro.all(1)).sum()), ds[du], T[du], F[du]
     giu = loc_diem_lac(T, F.mean(1), a.v_max)
-    lac, ds, T, F = int((~giu).sum()), np.array(ds)[giu], T[giu], F[giu]
+    lac, ds, T, F = int((~giu).sum()), ds[giu], T[giu], F[giu]
     so = 0
     if not a.khong_sua_nhay:
         F, so = sua_nhac_chan(T, F)
@@ -126,7 +136,7 @@ for nua in ("xa", "gan"):
     kq += [[int(f), giay_cua[f], o_cat[f, nua][0], nua, *(round(float(v), 3) for v in xy),
             *(round(float(v), 1) for v in chan[f, nua][0].ravel())] for f, xy in zip(ds, XY)]
     print(f"Người ở nửa sân {nua}: có vị trí ở {len(ds) / so_khung:.0%} số khung, "
-          f"đã bỏ {lac} điểm lạc và sửa {so} lần nhấc chân")
+          f"đã nội suy {che} khung có bàn chân bị che, bỏ {lac} điểm lạc và sửa {so} lần nhấc chân")
 kq.sort()
 ghi_csv("vi_tri.csv", ["frame", "t", "goc", "nua", "x", "y", "px1", "py1", "px2", "py2"], kq)
 
@@ -134,17 +144,26 @@ ghi_csv("vi_tri.csv", ["frame", "t", "goc", "nua", "x", "y", "px1", "py1", "px2"
 if a.demo:
     MAU = {"xa": (60, 120, 255), "gan": (255, 170, 40)}
 
-    def diem_chan(f, nua):
-        """Pixel của từng bàn chân ở khung f; trung vị 3 khung liền nhau để bỏ các lần nháy một khung."""
-        if (f, nua) not in chan:
-            return []
-        gan = [chan[k, nua] for k in (f - 1, f, f + 1) if (k, nua) in chan]
-        ra = []
+    def diem_ve(nua):
+        """Các điểm cần vẽ của một người: {khung: [pixel của từng bàn chân thấy rõ]}.
+
+        Chân bị che thì không vẽ. Chỗ mất dấu chỉ được nối nếu dài tối đa 2 khung và bàn chân dịch dưới 0,35 m (dịch xa
+        hơn là lúc hai chân bắt chéo, nối sẽ ra điểm ở ống chân). Bỏ các điểm chỉ lóe lên dưới 3 khung.
+        """
+        ve = {}
         for c in (0, 1):
-            if chan[f, nua][2][c] >= a.tin_cay:
-                p = [k[0][c] for k in gan if k[2][c] >= a.tin_cay]
-                ra.append(np.median(p, 0) if len(p) == 3 else chan[f, nua][0][c])
-        return ra
+            ro = np.array([f for f in range(tu, den) if (f, nua) in chan and chan[f, nua][2][c] >= a.tin_cay], int)
+            p = np.array([chan[f, nua][0][c] for f in ro]).reshape(-1, 2)
+            met = np.array([o_cat[f, nua][1][2] / CROP_M for f in ro])      # số pixel của 1 m
+            cach, xa = np.diff(ro), np.linalg.norm(np.diff(p, axis=0), axis=1) > 0.35 * met[1:]
+            cat = np.flatnonzero((cach > 3) | ((cach > 1) & xa)) + 1
+            for d, p in zip(np.split(ro, cat), np.split(p, cat)):
+                if len(d) < 3:
+                    continue
+                p[1:-1] = np.median([p[:-2], p[1:-1], p[2:]], 0)    # trung vị 3 lần liền nhau, bỏ các lần nháy một khung
+                for f in range(d[0], d[-1] + 1):
+                    ve.setdefault(f, []).append((np.interp(f, d, p[:, 0]), np.interp(f, d, p[:, 1])))
+        return ve
 
     def vi_tri_san(f, nua):
         """Vị trí trên sân ở khung f, nội suy giữa hai mẫu 10 Hz; None nếu đang mất dấu."""
@@ -161,28 +180,44 @@ if a.demo:
         i = min((k for k in (j - 1, j) if 0 <= k < len(ds)), key=lambda k: abs(ds[k] - f))
         return XY[i] if abs(ds[i] - f) <= 0.15 * fps else None
 
-    out, vet = None, {"xa": [], "gan": []}
+    O, LE, SIGMA = 0.05, 0.8, 0.3       # ô lưới, lề quanh sân và độ làm mượt của heatmap, mét
+    nx, ny = round((RONG + 2 * LE) / O), round((DAI + 2 * LE) / O)
+    tich_luy = np.zeros((ny, nx), np.float32)       # số giây đã có người đứng ở mỗi ô, tính từ đầu đoạn demo
+    out, diem = None, {nua: diem_ve(nua) for nua in MAU}
     for f, img in doc_khung(a.video, range(tu, den)):
         h, w = img.shape[:2]
         if out is None:
             out = cv2.VideoWriter(str(DU_LIEU / "demo.mp4"), cv2.VideoWriter_fourcc(*"mp4v"), fps, (w, h))
-            s = h * 0.45 / DAI
-        ho, wo = int(DAI * s) + 20, int(RONG * s) + 20
-        o = np.full((ho, wo, 3), (70, 95, 40), np.uint8)
-        P = lambda q: (int(q[0] * s) + 10, int(q[1] * s) + 10)
-        for u, v in cac_vach_san() + [((0, DAI / 2), (RONG, DAI / 2))]:
-            cv2.line(o, P(u), P(v), (230, 230, 230), 1, cv2.LINE_AA)
-        for nua in ("xa", "gan"):
-            for q in diem_chan(f, nua):
+            s = h * a.co_ban_do / (DAI + 2 * LE)
+            wo, ho = round((RONG + 2 * LE) * s), round((DAI + 2 * LE) * s)
+            net_ve = max(1, round(h / 720))
+        P = lambda q: (round((q[0] + LE) * s), round((q[1] + LE) * s))
+        vi_tri = {nua: vi_tri_san(f, nua) for nua in ("xa", "gan")}
+        for nua, vt in vi_tri.items():
+            for q in diem[nua].get(f, []):
                 cv2.circle(img, tuple(int(round(float(v))) for v in q), max(4, h // 130), MAU[nua], -1, cv2.LINE_AA)
-            vt = vi_tri_san(f, nua)
-            vet[nua] = [k for k in vet[nua] if f - k[0] <= 3 * fps] + ([(f, vt)] if vt is not None else [])
-            for (i, u), (j, v) in zip(vet[nua], vet[nua][1:]):
-                if j - i <= 0.5 * fps and np.hypot(*(v - u)) < 1:       # không nối qua chỗ cắt cảnh
-                    cv2.line(o, P(u), P(v), MAU[nua], 2, cv2.LINE_AA)
             if vt is not None:
-                cv2.circle(o, P(vt), 6, MAU[nua], -1, cv2.LINE_AA)
-        img[10:10 + ho, w - wo - 10:w - 10] = o
+                i, j = int((vt[1] + LE) / O), int((vt[0] + LE) / O)
+                if 0 <= i < ny and 0 <= j < nx:
+                    tich_luy[i, j] += 1 / fps
+
+        # giây/m2; mức đỏ nhất là chỗ đứng lâu nhất tới lúc này, nhưng không dưới 4 để vài giây đầu chưa đỏ ngay
+        nhiet = cv2.GaussianBlur(tich_luy / O ** 2, (0, 0), SIGMA / O, borderType=cv2.BORDER_CONSTANT)
+        nhiet = cv2.resize(nhiet / max(4.0, float(nhiet.max())), (wo, ho), interpolation=cv2.INTER_LINEAR)
+        o = to_mau_nhiet(nhiet, P((0, 0)), P((RONG, DAI)))
+        for u, v in cac_vach_san():
+            cv2.line(o, P(u), P(v), (255, 255, 255), net_ve, cv2.LINE_AA)
+        for x in np.arange(0, RONG, 0.6):       # lưới: nét đứt
+            cv2.line(o, P((x, LUOI)), P((min(x + 0.35, RONG), LUOI)), (255, 255, 255), 2 * net_ve, cv2.LINE_AA)
+        for nua, vt in vi_tri.items():
+            if vt is not None:
+                r = max(5, h // 120)
+                cv2.circle(o, P(vt), r + 2 * net_ve, (0, 0, 0), -1, cv2.LINE_AA)
+                cv2.circle(o, P(vt), r + net_ve, (255, 255, 255), -1, cv2.LINE_AA)
+                cv2.circle(o, P(vt), r - 1, MAU[nua], -1, cv2.LINE_AA)
+        x0, y0 = w - wo - h // 50, h // 50
+        img[y0:y0 + ho, x0:x0 + wo] = o
+        cv2.rectangle(img, (x0 - 1, y0 - 1), (x0 + wo, y0 + ho), (255, 255, 255), net_ve, cv2.LINE_AA)
         out.write(img)
     if out is not None:
         out.release()
