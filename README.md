@@ -8,8 +8,7 @@ Bàn chân được tìm bằng **FootNet**, một mạng CNN nhỏ do nhóm t�
 
 *Kento Momota – Lee Chong Wei, chung kết Malaysia Open 2018, thống kê trên 9,8 phút góc toàn sân.*
 
-- **Video demo (1 phút 30 giây):** [demo/demo.mp4](demo/demo.mp4)
-- **Báo cáo:** [ĐIỀN: link báo cáo]
+- **Video demo (1 phút 30 giây):** [demo](https://drive.google.com/file/d/1bU2t971EbyvvZkhPLTTVvpspOMyL1Tyn/view?usp=drive_link)
 - **Model đã huấn luyện:** [du_lieu/footnet.pt](du_lieu/footnet.pt) (1,9 MB)
 
 ## Phương pháp
@@ -32,8 +31,8 @@ Bàn chân được tìm bằng **FootNet**, một mạng CNN nhỏ do nhóm t�
 Cần Python 3.9 trở lên và máy có màn hình, vì bước chọn góc sân mở một cửa sổ để bấm chuột. Không bắt buộc có GPU.
 
 ```bash
-git clone [ĐIỀN: link repo]
-cd [ĐIỀN: tên repo]
+git clone https://github.com/giahuyle171/heatmap_badminton.git
+cd heatmap_badminton
 pip install -r requirements.txt
 ```
 
@@ -72,14 +71,14 @@ Mọi mốc thời gian tính theo video đưa vào. Kết quả nằm trong `ke
 python chay_tat_ca.py LEE_Mo.mp4 --tai 0:05 --ten-xa "Momota" --ten-gan "LEE C.W" --doi-san 7:35 --demo 2:00 3:30
 ```
 
-`LEE_Mo.mp4` là video trận Momota – Lee Chong Wei dài 9 phút 58 giây, nhóm đã cắt phần lớn cảnh thừa: [ĐIỀN: link video].
+[`LEE_Mo.mp4`](https://drive.google.com/file/d/1hzebgX_Hhc12mrr1RwuMm4xPRdfjPNLz/view?usp=drive_link) là video trận Momota – Lee Chong Wei dài 9 phút 58 giây, nhóm cắt từ [video gốc](https://www.youtube.com/watch?v=AQN09SdyP1o) và bỏ phần lớn cảnh thừa.
 
 ## Dữ liệu
 
 | Trận (chung kết đơn nam) | Dùng để |
 |---|---|
-| Chen Long – Lee Chong Wei, Vô địch thế giới 2015 | Huấn luyện và đánh giá FootNet: 800 ảnh |
-| Kento Momota – Lee Chong Wei, Malaysia Open 2018 | Huấn luyện và đánh giá FootNet: 400 ảnh; heatmap kết quả và demo |
+| Chen Long – Lee Chong Wei, Vô địch thế giới 2015 ([video](https://www.youtube.com/watch?v=yQLlMBMQgbU)) | Huấn luyện và đánh giá FootNet: 800 ảnh |
+| Kento Momota – Lee Chong Wei, Malaysia Open 2018 ([video](https://www.youtube.com/watch?v=AQN09SdyP1o)) | Huấn luyện và đánh giá FootNet: 400 ảnh; heatmap kết quả và demo |
 | Kento Momota – Chou Tien Chen, Korea Open 2019 ([video](https://www.youtube.com/watch?v=eugfCRwSBJo)) | Kiểm tra độc lập, không có ảnh nào trong dữ liệu huấn luyện |
 
 Nhóm gán nhãn trên Roboflow, mỗi ảnh hai điểm ở giữa đế giày. Có 1.197 ảnh được dùng: 814 train, 179 val, 204 test, chia theo khối thời gian 20 giây để ảnh gần giống nhau không rơi vào hai tập khác nhau.
@@ -96,14 +95,14 @@ Nhóm gán nhãn trên Roboflow, mỗi ảnh hai điểm ở giữa đế giày.
 | Sai số vị trí trên sân, trung bình / trung vị | 9,1 cm / 4,1 cm |
 | Sai số trung bình ở nửa sân gần / xa | 8,0 cm / 10,2 cm |
 
-**Kiểm tra độc lập với nhãn [ShuttleSet](https://github.com/wywyWang/CoachAI-Projects/tree/main/ShuttleSet)**, trận Momota – Chou Tien Chen, 1.330 vị trí lúc đánh cầu
+**Kiểm tra độc lập với nhãn [ShuttleSet](https://github.com/wywyWang/CoachAI-Projects/tree/main/ShuttleSet)**, trận Momota – Chou Tien Chen, 1.294 vị trí lúc đánh cầu (96,6% số nhãn trong đoạn)
 
 | Chỉ số | Giá trị |
 |---|---|
-| Sai số vị trí, trung bình / trung vị | 0,548 m / 0,509 m |
-| Tỉ lệ vị trí lệch không quá 1 m | 94,7% |
-| Tương quan giữa hai heatmap, Momota / Chou Tien Chen | 0,942 / 0,938 |
-| Phần chung của hai heatmap, Momota / Chou Tien Chen | 82,7% / 81,2% |
+| Sai số vị trí, trung bình / trung vị | 0,525 m / 0,497 m |
+| Tỉ lệ vị trí lệch không quá 1 m | 95,4% |
+| Tương quan giữa hai heatmap, Momota / Chou Tien Chen | 0,950 / 0,936 |
+| Phần chung của hai heatmap, Momota / Chou Tien Chen | 84,1% / 80,6% |
 
 ![So sánh heatmap từ nhãn ShuttleSet và từ hệ thống](hinh/so_sanh_shuttleset.png)
 
@@ -116,7 +115,7 @@ Nhóm gán nhãn trên Roboflow, mỗi ảnh hai điểm ở giữa đế giày.
 
 Độ phủ là tỉ lệ khung hình góc toàn sân mà hệ thống có vị trí của người đó, tính cả lúc nội suy vì bàn chân bị che.
 
-Các số so sánh với ShuttleSet ở trên đo bằng bản code trước khi thêm phần xử lý bàn chân bị che, nên chạy lại bằng code hiện tại có thể ra số hơi khác. Để chạy lại, lưu video của trận thành `momota_chen.mp4` rồi chạy:
+Để chạy lại phép so sánh với ShuttleSet, lưu video của trận thành `momota_chen.mp4` rồi chạy:
 
 ```bash
 python chay_tat_ca.py momota_chen.mp4 --tai 7:38 --tu 7:30 --den 45:00 --demo 20:05 20:34 --doi-san 34:00 --ten-xa "Momota" --ten-gan "Chou Tien Chen"
@@ -167,22 +166,10 @@ Hai lệnh cuối chạy được trên Google Colab bằng `huan_luyen_colab.ip
 
 ## Hạn chế
 
-- Heatmap kết quả thống kê trên 9,8 phút, thiếu khoảng 15 giây so với 10 phút.
-- Trên sân mà model chưa từng học, sai số trung bình khoảng 0,55 m so với nhãn ShuttleSet.
+- Trên sân mà model chưa từng học, sai số trung bình khoảng 0,53 m so với nhãn ShuttleSet.
 - Bàn chân bị đối thủ hoặc chân kia che thì vị trí chỉ là ước lượng. Che giả lập ở nửa sân xa của trận Momota – Lee Chong Wei cho thấy vị trí nội suy lệch trung bình khoảng 0,13 m. Che quá 1,5 giây thì khung hình đó không được tính.
 - Lúc bật nhảy, bàn chân rời mặt sân nên homography không còn đúng. Chương trình chỉ sửa được một phần.
 - Phải bấm góc sân và nhập thời điểm đổi sân bằng tay. Chưa hỗ trợ đánh đôi và camera lia hoặc zoom liên tục.
-
-## Thành viên
-
-[ĐIỀN: môn học, giảng viên, số nhóm]
-
-| Họ tên | MSSV | Công việc |
-|---|---|---|
-| [ĐIỀN] | [ĐIỀN] | [ĐIỀN] |
-| [ĐIỀN] | [ĐIỀN] | [ĐIỀN] |
-| [ĐIỀN] | [ĐIỀN] | [ĐIỀN] |
-| [ĐIỀN] | [ĐIỀN] | [ĐIỀN] |
 
 ## Nguồn sử dụng
 
